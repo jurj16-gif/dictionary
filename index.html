@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мой словарь английских слов</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6fb; color: #2c3e50; padding: 24px; }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 26px; margin-bottom: 4px; }
+  .sub { color: #7f8c9b; margin-bottom: 18px; }
+  .counter { font-size: 14px; background: #eef3ff; color: #2b5bd7; padding: 4px 12px; border-radius: 20px; display: inline-block; margin-bottom: 16px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+  .toolbar input[type=text] { flex: 1 1 240px; padding: 10px 14px; border: 1px solid #d7dce5; border-radius: 8px; font-size: 15px; }
+  button { padding: 10px 16px; border: none; border-radius: 8px; font-size: 15px; cursor: pointer; transition: opacity .15s; }
+  button:hover { opacity: .85; }
+  .btn-add { background: #2b5bd7; color: #fff; }
+  .btn-exp { background: #2c3e50; color: #fff; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  th { background: #2b5bd7; color: #fff; padding: 12px; text-align: left; font-size: 14px; cursor: pointer; user-select: none; white-space: nowrap; }
+  th small { display: block; font-weight: normal; opacity: .75; }
+  td { padding: 11px 12px; border-top: 1px solid #edf0f5; font-size: 15px; vertical-align: top; }
+  tr:hover td { background: #f7f9ff; }
+  .w { font-weight: 600; color: #1a2f5e; cursor: pointer; }
+  .w:hover { text-decoration: underline; }
+  .tr_ { color: #5b6b7f; font-style: italic; }
+  .ex { color: #55647a; font-size: 14px; }
+  .icon-btn { background: none; border: none; padding: 4px 6px; font-size: 16px; cursor: pointer; }
+  .empty { text-align: center; color: #98a4b3; padding: 30px !important; }
+  .form { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 18px; box-shadow: 0 1px 4px rgba(0,0,0,.08); display: none; }
+  .form.open { display: block; }
+  .form .row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+  .form input { flex: 1 1 160px; padding: 10px 12px; border: 1px solid #d7dce5; border-radius: 8px; font-size: 15px; }
+  .form input.ex-field { flex: 1 1 100%; }
+  .form .actions { display: flex; gap: 10px; }
+  .btn-save { background: #27ae60; color: #fff; }
+  .btn-cancel { background: #e6e9ef; color: #2c3e50; }
+  .hint { font-size: 13px; color: #98a4b3; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📚 Мой словарь английских слов</h1>
+  <div class="sub">Слово — транскрипция — перевод — пример. Клик по слову или 🔊 произносит его вслух.</div>
+  <div class="counter" id="counter"></div>
+
+  <div class="toolbar">
+    <input type="text" id="search" placeholder="Поиск по слову или переводу…">
+    <button class="btn-add" id="btnAdd">+ Добавить слово</button>
+    <button class="btn-exp" id="btnExport" title="Сохранить словарь в файл">Экспорт в CSV</button>
+  </div>
+
+  <div class="form" id="form">
+    <div class="row">
+      <input type="text" id="fWord" placeholder="Слово (bug)">
+      <input type="text" id="fTr" placeholder="Транскрипция [bʌɡ]">
+      <input type="text" id="fRu" placeholder="Перевод (жук, ошибка)">
+    </div>
+    <div class="row">
+      <input type="text" id="fEx" class="ex-field" placeholder="Пример предложения: There is a bug in my code.">
+    </div>
+    <div class="actions">
+      <button class="btn-save" id="btnSave">Сохранить</button>
+      <button class="btn-cancel" id="btnCancel">Отмена</button>
+      <span class="hint" id="formHint"></span>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th data-col="word">Слово <small id="a-word">▲</small></th>
+        <th data-col="tr">Транскрипция <small id="a-tr"></small></th>
+        <th data-col="ru">Перевод <small id="a-ru"></small></th>
+        <th>Пример</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<script>
+const KEY = 'mydict_v2';
+let words = JSON.parse(localStorage.getItem(KEY) || 'null');
+if (!Array.isArray(words)) {
+  words = [
+    { word: 'bug',   tr: '[bʌɡ]',      ru: 'жук, ошибка', ex: 'There is a bug in my code.' },
+    { word: 'apple', tr: '[ˈæpl]',     ru: 'яблоко',      ex: 'I eat an apple every day.' },
+    { word: 'book',  tr: '[bʊk]',      ru: 'книга',       ex: 'This book is very interesting.' },
+    { word: 'house', tr: '[haʊs]',     ru: 'дом',         ex: 'My house is near the park.' },
+    { word: 'friend',tr: '[frend]',    ru: 'друг',        ex: 'My friend lives in Moscow.' }
+  ];
+  save();
+}
+let sortCol = null, sortAsc = true, editingIndex = -1;
+
+function save() { localStorage.setItem(KEY, JSON.stringify(words)); }
+function norm(s) { return (s || '').toLowerCase().trim(); }
+
+function render() {
+  const q = norm(document.getElementById('search').value);
+  let list = words.filter(w =>
+    !q || norm(w.word).includes(q) || norm(w.ru).includes(q) || norm(w.tr).includes(q) || norm(w.ex).includes(q)
+  );
+  if (sortCol) {
+    list = list.slice().sort((a, b) => {
+      const x = norm(a[sortCol]), y = norm(b[sortCol]);
+      return sortAsc ? x.localeCompare(y) : y.localeCompare(x);
+    });
+  }
+  document.getElementById('counter').textContent = 'Слов в словаре: ' + words.length;
+  document.getElementById('tbody').innerHTML = list.length ? list.map(w => {
+    const i = words.indexOf(w);
+    return `<tr>
+      <td><span class="w" onclick="speak('${w.word.replace(/'/g, "\\'")}')">${esc(w.word)}</span></td>
+      <td class="tr_">${esc(w.tr)}</td>
+      <td>${esc(w.ru)}</td>
+      <td class="ex">${esc(w.ex)}</td>
+      <td>
+        <button class="icon-btn" onclick="speak('${w.word.replace(/'/g, "\\'")}')" title="Произнести">🔊</button>
+        <button class="icon-btn" onclick="editWord(${i})" title="Изменить">✏️</button>
+        <button class="icon-btn" onclick="delWord(${i})" title="Удалить">✕</button>
+      </td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="5" class="empty">Ничего не найдено. Добавьте слово или измените запрос.</td></tr>';
+}
+
+function esc(s) { return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function speak(word) {
+  if (!('speechSynthesis' in window)) { alert('Ваш браузер не поддерживает озвучку. Попробуйте Chrome или Edge.'); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(word);
+  u.lang = 'en-US';
+  u.rate = 0.9;
+  const v = speechSynthesis.getVoices().find(v => v.lang.startsWith('en'));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => {};
+
+function openForm(word, tr, ru, ex, idx) {
+  editingIndex = (idx === undefined) ? -1 : idx;
+  document.getElementById('fWord').value = word || '';
+  document.getElementById('fTr').value = tr || '';
+  document.getElementById('fRu').value = ru || '';
+  document.getElementById('fEx').value = ex || '';
+  document.getElementById('formHint').textContent = editingIndex >= 0 ? 'Редактирование существующего слова' : '';
+  document.getElementById('form').classList.add('open');
+  document.getElementById('fWord').focus();
+}
+function closeForm() {
+  document.getElementById('form').classList.remove('open');
+  ['fWord','fTr','fRu','fEx'].forEach(id => document.getElementById(id).value = '');
+  editingIndex = -1;
+}
+
+document.getElementById('btnAdd').onclick = () => openForm();
+document.getElementById('btnCancel').onclick = closeForm;
+document.getElementById('btnSave').onclick = () => {
+  const w = document.getElementById('fWord').value.trim();
+  const tr = document.getElementById('fTr').value.trim();
+  const ru = document.getElementById('fRu').value.trim();
+  const ex = document.getElementById('fEx').value.trim();
+  if (!w || !ru) { alert('Заполните хотя бы слово и перевод.'); return; }
+  const dupIdx = words.findIndex(x => norm(x.word) === norm(w));
+  if (editingIndex === -1 && dupIdx !== -1) { alert('Слово «' + w + '» уже есть в словаре.'); return; }
+  if (editingIndex >= 0) {
+    words[editingIndex] = { word: w, tr, ru, ex };
+  } else {
+    words.push({ word: w, tr, ru, ex });
+    speak(w);
+  }
+  save(); render(); closeForm();
+};
+
+function delWord(i) {
+  if (confirm('Удалить слово «' + words[i].word + '»?')) { words.splice(i, 1); save(); render(); }
+}
+function editWord(i) { openForm(words[i].word, words[i].tr, words[i].ru, words[i].ex, i); }
+
+document.querySelectorAll('th[data-col]').forEach(th => {
+  th.onclick = () => {
+    const c = th.dataset.col;
+    if (sortCol === c) { if (!sortAsc) { sortCol = null; } else { sortAsc = false; } }
+    else { sortCol = c; sortAsc = true; }
+    ['word','tr','ru'].forEach(k => document.getElementById('a-' + k).textContent = sortCol === k ? (sortAsc ? '▲' : '▼') : '');
+    render();
+  };
+});
+document.getElementById('search').oninput = render;
+
+document.getElementById('btnExport').onclick = () => {
+  const rows = [['Слово','Транскрипция','Перевод','Пример']].concat(words.map(w => [w.word, w.tr, w.ru, w.ex]));
+  const csv = rows.map(r => r.map(c => '"' + (c || '').toString().replace(/"/g, '""') + '"').join(';')).join('\r\n');
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'dictionary.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+render();
+</script>
+</body>
+</html>
